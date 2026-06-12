@@ -13,7 +13,13 @@ public class Main {
             String input = scanner.nextLine();
             String[] parts = input.split("\\s+");
 
-            if (parts.length > 0 && parts[0].equals("type")) {
+            if (parts[0].equals("echo")) {
+                if (parts.length > 1) {
+                    System.out.println(input.substring(5));
+                } else {
+                    System.out.println();
+                }
+            } else if (parts[0].equals("type")) {
                 if (parts.length > 1) {
                     String command = parts[1];
 
