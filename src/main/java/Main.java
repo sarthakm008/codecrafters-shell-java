@@ -37,22 +37,11 @@ public class Main {
                         if (builtins.contains(target)) {
                             System.out.println(target + " is a shell builtin");
                         } else {
-                            String pathEnv = System.getenv("PATH");
-                            String[] directories = pathEnv.split(File.pathSeparator);
+                            File executable = findExecutable(target);
 
-                            boolean found = false;
-
-                            for (String dir : directories) {
-                                File file = new File(dir, target);
-
-                                if (file.exists() && file.isFile() && file.canExecute()) {
-                                    System.out.println(target + " is " + file.getAbsolutePath());
-                                    found = true;
-                                    break;
-                                }
-                            }
-
-                            if (!found) {
+                            if (executable != null) {
+                                System.out.println(target + " is " + executable.getAbsolutePath());
+                            } else {
                                 System.out.println(target + ": not found");
                             }
                         }
@@ -63,8 +52,40 @@ public class Main {
                     return;
 
                 default:
-                    System.out.println(command + ": command not found");
+                    File executable = findExecutable(command);
+
+                    if (executable != null) {
+                        try {
+                            ProcessBuilder pb = new ProcessBuilder(parts);
+                            pb.inheritIO();
+
+                            Process process = pb.start();
+                            process.waitFor();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    } else {
+                        System.out.println(command + ": command not found");
+                    }
             }
         }
+    }
+
+    private static File findExecutable(String command) {
+        String pathEnv = System.getenv("PATH");
+
+        if (pathEnv == null) {
+            return null;
+        }
+
+        for (String dir : pathEnv.split(File.pathSeparator)) {
+            File file = new File(dir, command);
+
+            if (file.exists() && file.isFile() && file.canExecute()) {
+                return file;
+            }
+        }
+
+        return null;
     }
 }
