@@ -12,7 +12,7 @@ public class Main {
 
             if(command.equals("exit")) break;
             else if(command.startsWith("echo")) {
-                System.out.print(command.substring(5));
+                System.out.println(command.substring(5));
             }
             else {
                 System.out.println(command + ": command not found");
