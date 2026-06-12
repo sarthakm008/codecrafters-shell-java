@@ -11,26 +11,44 @@ public class Main {
             System.out.print("$ ");
 
             String input = scanner.nextLine();
-            String[] parts = input.split("\\s+");
 
-            if (parts[0].equals("echo")) {
-                if (parts.length > 1) {
-                    System.out.println(input.substring(5));
-                } else {
-                    System.out.println();
-                }
-            } else if (parts[0].equals("type")) {
-                if (parts.length > 1) {
-                    String command = parts[1];
+            if (input.isBlank()) {
+                continue;
+            }
 
-                    if (builtins.contains(command)) {
-                        System.out.println(command + " is a shell builtin");
+            String[] parts = input.split(" ");
+            String command = parts[0];
+
+            switch (command) {
+
+                case "echo":
+                    if (input.length() > 5) {
+                        System.out.println(input.substring(5));
                     } else {
-                        System.out.println(command + ": not found");
+                        System.out.println();
                     }
-                }
-            } else {
-                System.out.println(parts[0] + ": command not found");
+                    break;
+
+                case "type":
+                    if (parts.length > 1) {
+                        String target = parts[1];
+
+                        if (builtins.contains(target)) {
+                            System.out.println(target + " is a shell builtin");
+                        } else {
+                            System.out.println(target + ": not found");
+                        }
+                    }
+                    break;
+
+                case "exit":
+                    if (parts.length > 1 && parts[1].equals("0")) {
+                        return;
+                    }
+                    break;
+
+                default:
+                    System.out.println(command + ": command not found");
             }
         }
     }
