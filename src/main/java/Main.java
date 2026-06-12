@@ -41,11 +41,8 @@ public class Main {
                     }
                     break;
 
-                case "exit":
-                    if (parts.length > 1 && parts[1].equals("0")) {
-                        return;
-                    }
-                    break;
+                case "exit":   
+                    return;
 
                 default:
                     System.out.println(command + ": command not found");
