@@ -5,9 +5,12 @@ public class Main {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
 
-        System.out.print("$ ");
-        String command = sc.nextLine();
+        while(true){
+            System.out.print("$ ");
+            
+            String command = sc.nextLine();
 
-        System.out.println(command + ": command not found");
+            System.out.println(command + ": command not found");
+        } 
     }
 }
