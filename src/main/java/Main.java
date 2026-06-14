@@ -1,4 +1,6 @@
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 import java.io.IOException;
@@ -18,22 +20,28 @@ public class Main {
                 continue;
             }
 
-            String[] parts = input.split(" ");
-            String command = parts[0];
+            List<String> parsed = parseCommand(input);
+
+            if (parsed.isEmpty()) {
+                continue;
+            }
+
+            String command = parsed.get(0);
 
             switch (command) {
 
                 case "echo":
                     if (input.length() > 5) {
-                        System.out.println(input.substring(5));
+                        System.out.println(
+                                String.join(" ", parsed.subList(1, parsed.size())));
                     } else {
                         System.out.println();
                     }
                     break;
 
                 case "type":
-                    if (parts.length > 1) {
-                        String target = parts[1];
+                    if (parsed.size() > 1) {
+                        String target = parsed.get(1);
 
                         if (builtins.contains(target)) {
                             System.out.println(target + " is a shell builtin");
@@ -57,16 +65,16 @@ public class Main {
                     break;
 
                 case "cd":
-                    if (parts.length > 1) {
+                    if (parsed.size() > 1) {
                         try {
                             File target;
 
-                            if (parts[1].equals("~")) {
+                            if (parsed.get(1).equals("~")) {
                                 target = new File(System.getenv("HOME"));
-                            } else if (new File(parts[1]).isAbsolute()) {
-                                target = new File(parts[1]);
+                            } else if (new File(parsed.get(1)).isAbsolute()) {
+                                target = new File(parsed.get(1));
                             } else {
-                                target = new File(currentDirectory, parts[1]);
+                                target = new File(currentDirectory, parsed.get(1));
                             }
 
                             target = target.getCanonicalFile();
@@ -75,11 +83,11 @@ public class Main {
                                 currentDirectory = target;
                             } else {
                                 System.out.println(
-                                        "cd: " + parts[1] + ": No such file or directory");
+                                        "cd: " + parsed.get(1) + ": No such file or directory");
                             }
                         } catch (IOException e) {
                             System.out.println(
-                                    "cd: " + parts[1] + ": No such file or directory");
+                                    "cd: " + parsed.get(1) + ": No such file or directory");
                         }
                     }
                     break;
@@ -89,7 +97,7 @@ public class Main {
 
                     if (executable != null) {
                         try {
-                            ProcessBuilder pb = new ProcessBuilder(parts);
+                            ProcessBuilder pb = new ProcessBuilder(parsed);
                             pb.directory(currentDirectory);
                             pb.inheritIO();
 
@@ -122,4 +130,33 @@ public class Main {
 
         return null;
     }
+
+    private static List<String> parseCommand(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            } else if (Character.isWhitespace(c) && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
+    }
+
 }
