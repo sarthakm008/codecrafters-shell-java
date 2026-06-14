@@ -57,10 +57,18 @@ public class Main {
 
                 case "cd":
                     if (parts.length > 1) {
-                        File target = new File(parts[1]);
+                        File target;
 
-                        if (target.isDirectory()) {
-                            currentDirectory = target.getAbsoluteFile();
+                        if (new File(parts[1]).isAbsolute()) {
+                            target = new File(parts[1]);
+                        } else {
+                            target = new File(currentDirectory, parts[1]);
+                        }
+
+                        target = target.getCanonicalFile();
+
+                        if (target.exists() && target.isDirectory()) {
+                            currentDirectory = target;
                         } else {
                             System.out.println(
                                     "cd: " + parts[1] + ": No such file or directory");
