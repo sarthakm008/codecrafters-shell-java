@@ -5,8 +5,8 @@ import java.util.Set;
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
-
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
+        File currentDirectory = new File(System.getProperty("user.dir"));
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
             System.out.print("$ ");
@@ -52,15 +52,29 @@ public class Main {
                     return;
 
                 case "pwd":
-                    System.out.println(System.getProperty("user.dir"));
+                    System.out.println(currentDirectory.getAbsolutePath());
                     break;
-                    
+
+                case "cd":
+                    if (parts.length > 1) {
+                        File target = new File(parts[1]);
+
+                        if (target.isDirectory()) {
+                            currentDirectory = target.getAbsoluteFile();
+                        } else {
+                            System.out.println(
+                                    "cd: " + parts[1] + ": No such file or directory");
+                        }
+                    }
+                    break;
+
                 default:
                     File executable = findExecutable(command);
 
                     if (executable != null) {
                         try {
                             ProcessBuilder pb = new ProcessBuilder(parts);
+                            pb.directory(currentDirectory);
                             pb.inheritIO();
 
                             Process process = pb.start();
