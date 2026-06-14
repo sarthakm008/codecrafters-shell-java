@@ -61,7 +61,9 @@ public class Main {
                         try {
                             File target;
 
-                            if (new File(parts[1]).isAbsolute()) {
+                            if (parts[1].equals("~")) {
+                                target = new File(System.getenv("HOME"));
+                            } else if (new File(parts[1]).isAbsolute()) {
                                 target = new File(parts[1]);
                             } else {
                                 target = new File(currentDirectory, parts[1]);
