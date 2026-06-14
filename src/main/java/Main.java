@@ -1,6 +1,7 @@
 import java.io.File;
 import java.util.Scanner;
 import java.util.Set;
+import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) {
@@ -57,19 +58,24 @@ public class Main {
 
                 case "cd":
                     if (parts.length > 1) {
-                        File target;
+                        try {
+                            File target;
 
-                        if (new File(parts[1]).isAbsolute()) {
-                            target = new File(parts[1]);
-                        } else {
-                            target = new File(currentDirectory, parts[1]);
-                        }
+                            if (new File(parts[1]).isAbsolute()) {
+                                target = new File(parts[1]);
+                            } else {
+                                target = new File(currentDirectory, parts[1]);
+                            }
 
-                        target = target.getCanonicalFile();
+                            target = target.getCanonicalFile();
 
-                        if (target.exists() && target.isDirectory()) {
-                            currentDirectory = target;
-                        } else {
+                            if (target.exists() && target.isDirectory()) {
+                                currentDirectory = target;
+                            } else {
+                                System.out.println(
+                                        "cd: " + parts[1] + ": No such file or directory");
+                            }
+                        } catch (IOException e) {
                             System.out.println(
                                     "cd: " + parts[1] + ": No such file or directory");
                         }
