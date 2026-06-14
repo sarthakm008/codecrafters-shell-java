@@ -6,7 +6,7 @@ public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        Set<String> builtins = Set.of("echo", "exit", "type");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
 
         while (true) {
             System.out.print("$ ");
@@ -51,6 +51,10 @@ public class Main {
                 case "exit":
                     return;
 
+                case "pwd":
+                    System.out.println(System.getProperty("user.dir"));
+                    break;
+                    
                 default:
                     File executable = findExecutable(command);
 
