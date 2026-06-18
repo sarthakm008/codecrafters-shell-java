@@ -24,12 +24,22 @@ public class Main {
             List<String> parsed = parseCommand(input);
 
             String outputFile = null;
+            String errorFile = null;
 
             for (int i = 0; i < parsed.size(); i++) {
-                if (parsed.get(i).equals(">") || parsed.get(i).equals("1>")) {
+                String token = parsed.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
                     if (i + 1 < parsed.size()) {
                         outputFile = parsed.get(i + 1);
+                        parsed = new ArrayList<>(parsed.subList(0, i));
+                        break;
+                    }
+                }
 
+                if (token.equals("2>")) {
+                    if (i + 1 < parsed.size()) {
+                        errorFile = parsed.get(i + 1);
                         parsed = new ArrayList<>(parsed.subList(0, i));
                         break;
                     }
@@ -45,19 +55,20 @@ public class Main {
             switch (command) {
 
                 case "echo":
-                    String echoOutput = String.join(
-                            " ",
-                            parsed.subList(1, parsed.size()));
+                    String echoOutput = String.join(" ", parsed.subList(1, parsed.size()));
 
                     if (outputFile != null) {
                         try (PrintWriter writer = new PrintWriter(outputFile)) {
                             writer.println(echoOutput);
-                        } catch (IOException e) {
-                            e.printStackTrace();
                         }
                     } else {
                         System.out.println(echoOutput);
                     }
+
+                    if (errorFile != null) {
+                        new PrintWriter(errorFile).close();
+                    }
+
                     break;
 
                 case "type":
@@ -123,9 +134,14 @@ public class Main {
 
                             if (outputFile != null) {
                                 pb.redirectOutput(new File(outputFile));
-                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             } else {
-                                pb.inheritIO();
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            if (errorFile != null) {
+                                pb.redirectError(new File(errorFile));
+                            } else {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
                             Process process = pb.start();
