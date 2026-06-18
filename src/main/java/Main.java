@@ -1,4 +1,5 @@
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -60,13 +61,17 @@ public class Main {
                     if (outputFile != null) {
                         try (PrintWriter writer = new PrintWriter(outputFile)) {
                             writer.println(echoOutput);
+                        } catch (FileNotFoundException e) {
+                            e.printStackTrace();
                         }
-                    } else {
-                        System.out.println(echoOutput);
                     }
 
                     if (errorFile != null) {
-                        new PrintWriter(errorFile).close();
+                        try {
+                            new PrintWriter(errorFile).close();
+                        } catch (FileNotFoundException e) {
+                            e.printStackTrace();
+                        }
                     }
 
                     break;
