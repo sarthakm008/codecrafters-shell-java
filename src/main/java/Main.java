@@ -42,7 +42,7 @@ public class Main {
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
-            System.out.print("$ ");
+            reader.readLine("$ ");
 
             String input = reader.readLine("$ ");
 
