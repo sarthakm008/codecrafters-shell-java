@@ -64,6 +64,8 @@ public class Main {
                         } catch (FileNotFoundException e) {
                             e.printStackTrace();
                         }
+                    } else {
+                        System.out.println(echoOutput);
                     }
 
                     if (errorFile != null) {
