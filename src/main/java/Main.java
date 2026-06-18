@@ -1,5 +1,6 @@
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -26,24 +27,29 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+            boolean appendOutput = false;
 
             for (int i = 0; i < parsed.size(); i++) {
                 String token = parsed.get(i);
 
                 if (token.equals(">") || token.equals("1>")) {
-                    if (i + 1 < parsed.size()) {
-                        outputFile = parsed.get(i + 1);
-                        parsed = new ArrayList<>(parsed.subList(0, i));
-                        break;
-                    }
+                    outputFile = parsed.get(i + 1);
+                    appendOutput = false;
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+
+                if (token.equals(">>") || token.equals("1>>")) {
+                    outputFile = parsed.get(i + 1);
+                    appendOutput = true;
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
                 }
 
                 if (token.equals("2>")) {
-                    if (i + 1 < parsed.size()) {
-                        errorFile = parsed.get(i + 1);
-                        parsed = new ArrayList<>(parsed.subList(0, i));
-                        break;
-                    }
+                    errorFile = parsed.get(i + 1);
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
                 }
             }
 
@@ -59,9 +65,11 @@ public class Main {
                     String echoOutput = String.join(" ", parsed.subList(1, parsed.size()));
 
                     if (outputFile != null) {
-                        try (PrintWriter writer = new PrintWriter(outputFile)) {
+                        try (PrintWriter writer = new PrintWriter(new FileWriter(outputFile, appendOutput))) {
+
                             writer.println(echoOutput);
-                        } catch (FileNotFoundException e) {
+
+                        } catch (IOException e) {
                             e.printStackTrace();
                         }
                     } else {
@@ -140,7 +148,15 @@ public class Main {
                             pb.directory(currentDirectory);
 
                             if (outputFile != null) {
-                                pb.redirectOutput(new File(outputFile));
+
+                                if (appendOutput) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(
+                                            new File(outputFile)));
+                                } else {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.to(
+                                            new File(outputFile)));
+                                }
+
                             } else {
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
