@@ -17,7 +17,8 @@ import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
 
@@ -29,6 +30,7 @@ public class Main {
                 candidates.add(new Candidate("exit"));
             }
         };
+
         Terminal terminal = TerminalBuilder.builder()
                 .system(true)
                 .build();
@@ -42,7 +44,6 @@ public class Main {
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
-            reader.readLine("$ ");
 
             String input = reader.readLine("$ ");
 
