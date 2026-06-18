@@ -27,7 +27,9 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+
             boolean appendOutput = false;
+            boolean appendError = false;
 
             for (int i = 0; i < parsed.size(); i++) {
                 String token = parsed.get(i);
@@ -48,6 +50,14 @@ public class Main {
 
                 if (token.equals("2>")) {
                     errorFile = parsed.get(i + 1);
+                    appendError = false;
+                    parsed = new ArrayList<>(parsed.subList(0, i));
+                    break;
+                }
+
+                if (token.equals("2>>")) {
+                    errorFile = parsed.get(i + 1);
+                    appendError = true;
                     parsed = new ArrayList<>(parsed.subList(0, i));
                     break;
                 }
@@ -77,9 +87,9 @@ public class Main {
                     }
 
                     if (errorFile != null) {
-                        try {
-                            new PrintWriter(errorFile).close();
-                        } catch (FileNotFoundException e) {
+                        try (PrintWriter ignored = new PrintWriter(
+                                new FileWriter(errorFile, appendError))) {
+                        } catch (IOException e) {
                             e.printStackTrace();
                         }
                     }
@@ -162,7 +172,17 @@ public class Main {
                             }
 
                             if (errorFile != null) {
-                                pb.redirectError(new File(errorFile));
+
+                                if (appendError) {
+                                    pb.redirectError(
+                                            ProcessBuilder.Redirect.appendTo(
+                                                    new File(errorFile)));
+                                } else {
+                                    pb.redirectError(
+                                            ProcessBuilder.Redirect.to(
+                                                    new File(errorFile)));
+                                }
+
                             } else {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
