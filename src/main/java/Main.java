@@ -7,17 +7,44 @@ import java.util.Scanner;
 import java.util.Set;
 import java.io.IOException;
 import java.io.PrintWriter;
+import org.jline.reader.Candidate;
+import org.jline.reader.Completer;
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.reader.ParsedLine;
+import org.jline.reader.impl.DefaultParser;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
+        Completer completer = (reader, line, candidates) -> {
+            String word = line.word();
+
+            if ("echo".startsWith(word)) {
+                candidates.add(new Candidate("echo"));
+            }
+
+            if ("exit".startsWith(word)) {
+                candidates.add(new Candidate("exit"));
+            }
+        };
+        Terminal terminal = TerminalBuilder.builder()
+                .system(true)
+                .build();
+
+        LineReader reader = LineReaderBuilder.builder()
+                .terminal(terminal)
+                .parser(new DefaultParser())
+                .completer(completer)
+                .build();
         File currentDirectory = new File(System.getProperty("user.dir"));
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
             System.out.print("$ ");
 
-            String input = scanner.nextLine();
+            String input = reader.readLine("$ ");
 
             if (input.isBlank()) {
                 continue;
