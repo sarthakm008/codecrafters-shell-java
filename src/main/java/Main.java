@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 import java.io.IOException;
+import java.io.PrintWriter;
 
 public class Main {
     public static void main(String[] args) {
@@ -22,6 +23,19 @@ public class Main {
 
             List<String> parsed = parseCommand(input);
 
+            String outputFile = null;
+
+            for (int i = 0; i < parsed.size(); i++) {
+                if (parsed.get(i).equals(">") || parsed.get(i).equals("1>")) {
+                    if (i + 1 < parsed.size()) {
+                        outputFile = parsed.get(i + 1);
+
+                        parsed = new ArrayList<>(parsed.subList(0, i));
+                        break;
+                    }
+                }
+            }
+
             if (parsed.isEmpty()) {
                 continue;
             }
@@ -31,11 +45,18 @@ public class Main {
             switch (command) {
 
                 case "echo":
-                    if (input.length() > 5) {
-                        System.out.println(
-                                String.join(" ", parsed.subList(1, parsed.size())));
+                    String echoOutput = String.join(
+                            " ",
+                            parsed.subList(1, parsed.size()));
+
+                    if (outputFile != null) {
+                        try (PrintWriter writer = new PrintWriter(outputFile)) {
+                            writer.println(echoOutput);
+                        } catch (IOException e) {
+                            e.printStackTrace();
+                        }
                     } else {
-                        System.out.println();
+                        System.out.println(echoOutput);
                     }
                     break;
 
@@ -99,7 +120,13 @@ public class Main {
                         try {
                             ProcessBuilder pb = new ProcessBuilder(parsed);
                             pb.directory(currentDirectory);
-                            pb.inheritIO();
+
+                            if (outputFile != null) {
+                                pb.redirectOutput(new File(outputFile));
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else {
+                                pb.inheritIO();
+                            }
 
                             Process process = pb.start();
                             process.waitFor();
