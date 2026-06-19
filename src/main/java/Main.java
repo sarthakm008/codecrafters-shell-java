@@ -255,7 +255,13 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\\' && !inSingleQuotes) {
+            if (c == '\\') {
+
+                if (inSingleQuotes) {
+                    current.append(c);
+                    continue;
+                }
+
                 if (i + 1 < input.length()) {
                     char next = input.charAt(i + 1);
 
@@ -263,40 +269,47 @@ public class Main {
                         current.append(next);
                         i++;
                         continue;
-                    } else {
-                        if (next == '"' || next == '\\') {
-                            current.append(next);
-                            i++;
-                            continue;
-                        } else {
-                            current.append('\\');
-                        }
                     }
-                } else {
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                        continue;
+                    }
+
                     current.append('\\');
                     continue;
                 }
-            } else if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
-            } else if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
-            } else if (Character.isWhitespace(c)
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
 
+                current.append('\\');
+                continue;
+            }
+
+            if (c == '\'' && !inDoubleQuotes) {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+
+            if (Character.isWhitespace(c) && !inSingleQuotes && !inDoubleQuotes) {
                 if (current.length() > 0) {
                     args.add(current.toString());
                     current.setLength(0);
                 }
-            } else {
-                current.append(c);
+                continue;
             }
+
+            current.append(c);
         }
 
         if (current.length() > 0) {
             args.add(current.toString());
         }
-        System.err.println(args);
+
         return args;
     }
 
