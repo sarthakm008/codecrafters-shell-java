@@ -265,6 +265,7 @@ public class Main {
                     char next = input.charAt(i + 1);
 
                     if (next == '"' || next == '\\') {
+                        System.err.println("APPENDING: " + next);
                         current.append(next);
                         i++;
                     } else {
