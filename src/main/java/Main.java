@@ -17,44 +17,18 @@ import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
 public class Main {
+    private static String lastPrefix = "";
+    private static long lastTabTime = 0;
+
     public static void main(String[] args) throws Exception {
 
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
 
-            // Builtins
-            for (String builtin : Set.of("echo", "exit", "type", "pwd", "cd")) {
-                if (builtin.startsWith(word)) {
-                    candidates.add(new Candidate(builtin));
-                }
-            }
+            List<String> matches = getMatchingExecutables(word);
 
-            // PATH executables
-            String pathEnv = System.getenv("PATH");
-
-            if (pathEnv != null) {
-                for (String dir : pathEnv.split(File.pathSeparator)) {
-                    File directory = new File(dir);
-
-                    if (!directory.exists() || !directory.isDirectory()) {
-                        continue;
-                    }
-
-                    File[] files = directory.listFiles();
-
-                    if (files == null) {
-                        continue;
-                    }
-
-                    for (File file : files) {
-                        if (file.isFile()
-                                && file.canExecute()
-                                && file.getName().startsWith(word)) {
-
-                            candidates.add(new Candidate(file.getName()));
-                        }
-                    }
-                }
+            for (String match : matches) {
+                candidates.add(new Candidate(match));
             }
         };
 
@@ -66,7 +40,9 @@ public class Main {
                 .terminal(terminal)
                 .completer(completer)
                 .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
+                .option(LineReader.Option.AUTO_MENU, false)
                 .option(LineReader.Option.AUTO_LIST, false)
+                .option(LineReader.Option.LIST_AMBIGUOUS, false)
                 .build();
 
         File currentDirectory = new File(System.getProperty("user.dir"));
@@ -339,6 +315,44 @@ public class Main {
         }
 
         return args;
+    }
+
+    private static List<String> getMatchingExecutables(String prefix) {
+        List<String> matches = new ArrayList<>();
+
+        String pathEnv = System.getenv("PATH");
+
+        if (pathEnv == null) {
+            return matches;
+        }
+
+        for (String dir : pathEnv.split(File.pathSeparator)) {
+            File directory = new File(dir);
+
+            if (!directory.exists() || !directory.isDirectory()) {
+                continue;
+            }
+
+            File[] files = directory.listFiles();
+
+            if (files == null) {
+                continue;
+            }
+
+            for (File file : files) {
+                if (file.isFile()
+                        && file.canExecute()
+                        && file.getName().startsWith(prefix)) {
+
+                    matches.add(file.getName());
+                }
+            }
+        }
+
+        return matches.stream()
+                .distinct()
+                .sorted()
+                .toList();
     }
 
 }
