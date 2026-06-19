@@ -22,10 +22,13 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
+        // Track state outside the completer
+        final String[] lastWord = { "" };
+        final boolean[] waitingForSecondTab = { false };
+
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
 
-            // Also include builtins in completion
             Set<String> builtinSet = Set.of("echo", "exit", "type", "pwd", "cd");
             List<String> matches = new ArrayList<>();
 
@@ -36,18 +39,34 @@ public class Main {
             }
 
             matches.addAll(getMatchingExecutables(word));
-
             matches = matches.stream().distinct().sorted().toList();
 
             if (matches.size() == 1) {
-                // Single match: complete it with a trailing space
                 candidates.add(new Candidate(matches.get(0) + " "));
+                waitingForSecondTab[0] = false;
+                lastWord[0] = "";
             } else if (matches.size() > 1) {
-                // Multiple matches: ring the bell, don't complete
-                reader.getTerminal().writer().flush();
+                if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
+                    // Second TAB on same prefix: print matches
+                    reader.getTerminal().writer().println();
+                    reader.getTerminal().writer().println(String.join("  ", matches));
+                    reader.getTerminal().writer().flush();
+                    reader.callWidget(LineReader.REDRAW_LINE);
+                    reader.callWidget(LineReader.REDISPLAY);
+                    waitingForSecondTab[0] = false;
+                } else {
+                    // First TAB: ring bell
+                    reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                    reader.getTerminal().flush();
+                    waitingForSecondTab[0] = true;
+                    lastWord[0] = word;
+                }
+                // No candidates added, so nothing is completed
+            } else {
+                // No matches: ring bell
                 reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
                 reader.getTerminal().flush();
-                // Don't add any candidates so nothing is completed
+                waitingForSecondTab[0] = false;
             }
         };
 
