@@ -11,14 +11,33 @@ import java.io.PrintWriter;
 public class Main {
     public static void main(String[] args) throws Exception {
 
+        Completer completer = (reader, line, candidates) -> {
+            String word = line.word();
+
+            if ("echo".startsWith(word)) {
+                candidates.add(new Candidate("echo"));
+            }
+
+            if ("exit".startsWith(word)) {
+                candidates.add(new Candidate("exit"));
+            }
+        };
+
+        Terminal terminal = TerminalBuilder.builder()
+                .system(true)
+                .build();
+
+        LineReader reader = LineReaderBuilder.builder()
+                .terminal(terminal)
+                .completer(completer)
+                .build();
+
         File currentDirectory = new File(System.getProperty("user.dir"));
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
-        Scanner scanner = new Scanner(System.in);
-
         while (true) {
-            System.out.print("$ ");
-            String input = scanner.nextLine();
+
+            String input = reader.readLine("$ ");
 
             if (input.isBlank()) {
                 continue;
