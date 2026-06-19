@@ -264,19 +264,16 @@ public class Main {
                 if (i + 1 < input.length()) {
                     char next = input.charAt(i + 1);
 
-                    if (!inDoubleQuotes) {
-                        current.append(next);
-                        i++;
+                    if (inDoubleQuotes) {
+                        if (next == '"' || next == '\\' || next == '$' || next == '`') {
+                            current.append(next);
+                            i++;
+                        } else {
+                            current.append('\\');
+                        }
                         continue;
                     }
 
-                    if (next == '"' || next == '\\') {
-                        current.append(next);
-                        i++;
-                        continue;
-                    }
-
-                    current.append('\\');
                     current.append(next);
                     i++;
                     continue;
