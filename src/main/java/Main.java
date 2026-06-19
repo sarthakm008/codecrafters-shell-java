@@ -43,7 +43,10 @@ public class Main {
                 .option(LineReader.Option.AUTO_MENU, false)
                 .option(LineReader.Option.AUTO_LIST, false)
                 .option(LineReader.Option.LIST_AMBIGUOUS, false)
+                .option(LineReader.Option.MENU_COMPLETE, false)
                 .build();
+        
+        reader.setVariable(LineReader.BELL_STYLE, "audible");
 
         File currentDirectory = new File(System.getProperty("user.dir"));
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
