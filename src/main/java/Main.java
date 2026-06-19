@@ -274,6 +274,7 @@ public class Main {
                         continue;
                     }
 
+                    // Outside quotes: backslash escapes next char always
                     current.append(next);
                     i++;
                     continue;
