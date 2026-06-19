@@ -37,9 +37,9 @@ public class Main {
 
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
-                .parser(new DefaultParser())
                 .completer(completer)
                 .build();
+
         File currentDirectory = new File(System.getProperty("user.dir"));
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
