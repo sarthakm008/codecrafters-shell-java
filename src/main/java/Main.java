@@ -38,7 +38,8 @@ public class Main {
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .completer(completer)
-                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true) // add this
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
+                .option(LineReader.Option.AUTO_LIST, false)
                 .build();
 
         File currentDirectory = new File(System.getProperty("user.dir"));
