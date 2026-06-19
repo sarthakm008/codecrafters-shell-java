@@ -42,7 +42,15 @@ public class Main {
             matches = matches.stream().distinct().sorted().toList();
 
             if (matches.size() == 1) {
-                candidates.add(new Candidate(matches.get(0) + " "));
+                candidates.add(new Candidate(
+                        matches.get(0), // value
+                        matches.get(0), // display
+                        null, // group
+                        null, // description
+                        null, // suffix
+                        null, // key
+                        true // complete (adds space after)
+                ));
                 waitingForSecondTab[0] = false;
                 lastWord[0] = "";
             } else if (matches.size() > 1) {
