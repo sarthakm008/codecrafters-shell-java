@@ -41,21 +41,40 @@ public class Main {
             matches.addAll(getMatchingExecutables(word));
             matches = matches.stream().distinct().sorted().toList();
 
+            if (matches.isEmpty()) {
+                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                reader.getTerminal().flush();
+                waitingForSecondTab[0] = false;
+                return;
+            }
+
             if (matches.size() == 1) {
                 candidates.add(new Candidate(
-                        matches.get(0), // value
-                        matches.get(0), // display
-                        null, // group
-                        null, // description
-                        null, // suffix
-                        null, // key
-                        true // complete (adds space after)
-                ));
+                        matches.get(0), matches.get(0), null, null, null, null, true));
                 waitingForSecondTab[0] = false;
                 lastWord[0] = "";
-            } else if (matches.size() > 1) {
+                return;
+            }
+
+            // Multiple matches: find LCP
+            String lcp = matches.get(0);
+            for (String match : matches) {
+                while (!match.startsWith(lcp)) {
+                    lcp = lcp.substring(0, lcp.length() - 1);
+                }
+            }
+
+            if (lcp.length() > word.length()) {
+                // LCP is longer than current input: complete to LCP (no trailing space)
+                String lcpFinal = lcp;
+                candidates.add(new Candidate(
+                        lcpFinal, lcpFinal, null, null, null, null, false));
+                waitingForSecondTab[0] = false;
+                lastWord[0] = "";
+            } else {
+                // LCP == current input: no further completion possible
                 if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
-                    // Second TAB on same prefix: print matches
+                    // Second TAB: print all matches
                     reader.getTerminal().writer().println();
                     reader.getTerminal().writer().println(String.join("  ", matches));
                     reader.getTerminal().writer().flush();
@@ -69,12 +88,6 @@ public class Main {
                     waitingForSecondTab[0] = true;
                     lastWord[0] = word;
                 }
-                // No candidates added, so nothing is completed
-            } else {
-                // No matches: ring bell
-                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
-                reader.getTerminal().flush();
-                waitingForSecondTab[0] = false;
             }
         };
 
