@@ -263,14 +263,16 @@ public class Main {
                         current.append(next);
                         i++;
                         continue;
+                    } else {
+                        if (next == '"' || next == '\\') {
+                            current.append(next);
+                            i++;
+                            continue;
+                        } else {
+                            current.append('\\');
+                        }
                     }
-
-                    if (next == '"' || next == '\\') {
-                        current.append(next);
-                        i++;
-                        continue;
-                    }
-
+                } else {
                     current.append('\\');
                     continue;
                 }
