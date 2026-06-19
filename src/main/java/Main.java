@@ -22,12 +22,39 @@ public class Main {
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
 
-            if ("echo".startsWith(word)) {
-                candidates.add(new Candidate("echo"));
+            // Builtins
+            for (String builtin : Set.of("echo", "exit", "type", "pwd", "cd")) {
+                if (builtin.startsWith(word)) {
+                    candidates.add(new Candidate(builtin));
+                }
             }
 
-            if ("exit".startsWith(word)) {
-                candidates.add(new Candidate("exit"));
+            // PATH executables
+            String pathEnv = System.getenv("PATH");
+
+            if (pathEnv != null) {
+                for (String dir : pathEnv.split(File.pathSeparator)) {
+                    File directory = new File(dir);
+
+                    if (!directory.exists() || !directory.isDirectory()) {
+                        continue;
+                    }
+
+                    File[] files = directory.listFiles();
+
+                    if (files == null) {
+                        continue;
+                    }
+
+                    for (File file : files) {
+                        if (file.isFile()
+                                && file.canExecute()
+                                && file.getName().startsWith(word)) {
+
+                            candidates.add(new Candidate(file.getName()));
+                        }
+                    }
+                }
             }
         };
 
