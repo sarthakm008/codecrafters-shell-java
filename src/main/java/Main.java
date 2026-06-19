@@ -256,9 +256,8 @@ public class Main {
             char c = input.charAt(i);
 
             if (c == '\\') {
-
                 if (inSingleQuotes) {
-                    current.append(c);
+                    current.append('\\');
                     continue;
                 }
 
@@ -278,6 +277,8 @@ public class Main {
                     }
 
                     current.append('\\');
+                    current.append(next);
+                    i++;
                     continue;
                 }
 
