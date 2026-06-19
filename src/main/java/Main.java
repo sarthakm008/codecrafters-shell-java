@@ -25,10 +25,29 @@ public class Main {
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
 
-            List<String> matches = getMatchingExecutables(word);
+            // Also include builtins in completion
+            Set<String> builtinSet = Set.of("echo", "exit", "type", "pwd", "cd");
+            List<String> matches = new ArrayList<>();
 
-            for (String match : matches) {
-                candidates.add(new Candidate(match));
+            for (String builtin : builtinSet) {
+                if (builtin.startsWith(word)) {
+                    matches.add(builtin);
+                }
+            }
+
+            matches.addAll(getMatchingExecutables(word));
+
+            matches = matches.stream().distinct().sorted().toList();
+
+            if (matches.size() == 1) {
+                // Single match: complete it with a trailing space
+                candidates.add(new Candidate(matches.get(0) + " "));
+            } else if (matches.size() > 1) {
+                // Multiple matches: ring the bell, don't complete
+                reader.getTerminal().writer().flush();
+                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                reader.getTerminal().flush();
+                // Don't add any candidates so nothing is completed
             }
         };
 
@@ -45,7 +64,7 @@ public class Main {
                 .option(LineReader.Option.LIST_AMBIGUOUS, false)
                 .option(LineReader.Option.MENU_COMPLETE, false)
                 .build();
-        
+
         reader.setVariable(LineReader.BELL_STYLE, "audible");
 
         File currentDirectory = new File(System.getProperty("user.dir"));
