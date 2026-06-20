@@ -433,6 +433,9 @@ public class Main {
                                 System.out.println("complete: " + targetCmd + ": no completion specification");
                             }
                         }
+                    } else if (parsed.size() >= 3 && parsed.get(1).equals("-r")) {
+                        String targetCmd = parsed.get(2);
+                        completionSpecs.remove(targetCmd); // no-op if not present
                     } else if (parsed.size() >= 4 && parsed.get(1).equals("-C")) {
                         String scriptPath = parsed.get(2);
                         String targetCmd = parsed.get(3);
