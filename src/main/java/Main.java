@@ -98,14 +98,22 @@ public class Main {
                 String spec = completionSpecs.get(command);
 
                 if (spec != null) {
-                    // Run the registered completer script with context arguments
                     try {
-                        String currentWord = word; // argv[2]: word being completed
+                        String currentWord = word;
                         List<String> words = line.words();
-                        String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : ""; // argv[3]
+                        String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : "";
+
+                        // Build the full command line and cursor position
+                        String compLine = line.line();
+                        int compPoint = line.cursor();
 
                         ProcessBuilder pb = new ProcessBuilder(spec, command, currentWord, prevWord);
                         pb.redirectErrorStream(true);
+
+                        // Set environment variables for the completer
+                        pb.environment().put("COMP_LINE", compLine);
+                        pb.environment().put("COMP_POINT", String.valueOf(compPoint));
+
                         Process process = pb.start();
 
                         String output = new String(process.getInputStream().readAllBytes()).trim();
