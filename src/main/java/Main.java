@@ -307,6 +307,29 @@ public class Main {
 
             List<String> parsed = parseCommand(input);
 
+            // Check for pipeline
+            if (parsed.contains("|")) {
+                List<List<String>> commands = new ArrayList<>();
+                List<String> current = new ArrayList<>();
+
+                for (String token : parsed) {
+                    if (token.equals("|")) {
+                        if (!current.isEmpty()) {
+                            commands.add(new ArrayList<>(current));
+                            current.clear();
+                        }
+                    } else {
+                        current.add(token);
+                    }
+                }
+                if (!current.isEmpty()) {
+                    commands.add(current);
+                }
+
+                executePipeline(commands, currentDirectory);
+                continue; // skip normal command handling
+            }
+
             String outputFile = null;
             String errorFile = null;
 
@@ -693,4 +716,49 @@ public class Main {
         jobs.removeAll(toRemove);
     }
 
+    private static void executePipeline(List<List<String>> commands, File currentDirectory) throws Exception {
+        int n = commands.size();
+        Process[] processes = new Process[n];
+
+        // Build all processes with piped I/O
+        for (int i = 0; i < n; i++) {
+            ProcessBuilder pb = new ProcessBuilder(commands.get(i));
+            pb.directory(currentDirectory);
+
+            if (i == 0) {
+                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            }
+            if (i == n - 1) {
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+            }
+
+            processes[i] = pb.start();
+
+            // Pipe previous process stdout to this process stdin
+            if (i > 0) {
+                final Process prev = processes[i - 1];
+                final Process curr = processes[i];
+                // Stream from prev stdout to curr stdin
+                Thread pipeThread = new Thread(() -> {
+                    try (var in = prev.getInputStream();
+                            var out = curr.getOutputStream()) {
+                        in.transferTo(out);
+                    } catch (IOException e) {
+                        // pipe closed, normal
+                    }
+                });
+                pipeThread.setDaemon(true);
+                pipeThread.start();
+            }
+        }
+
+        // Wait for last process to finish
+        processes[n - 1].waitFor();
+
+        // Wait for all others
+        for (int i = 0; i < n - 1; i++) {
+            processes[i].waitFor();
+        }
+    }
 }
