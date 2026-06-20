@@ -28,7 +28,7 @@ public class Main {
     private static int nextJobNumber = 1;
 
     // New: proper job records
-    record JobRecord(int jobNumber, long pid, String commandStr) {
+    record JobRecord(int jobNumber, long pid, String commandStr, Process process) {
     }
 
     private static final List<JobRecord> jobs = new ArrayList<>();
@@ -463,8 +463,12 @@ public class Main {
                     break;
 
                 case "jobs":
+                    List<JobRecord> toRemove = new ArrayList<>();
+
                     for (int j = 0; j < jobs.size(); j++) {
                         JobRecord job = jobs.get(j);
+                        boolean done = !job.process().isAlive();
+
                         String marker;
                         if (j == jobs.size() - 1) {
                             marker = "+";
@@ -473,9 +477,20 @@ public class Main {
                         } else {
                             marker = " ";
                         }
-                        String status = String.format("%-24s", "Running");
-                        System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
+
+                        if (done) {
+                            // Show without trailing &, then mark for removal
+                            String cmdNoAmp = job.commandStr().replaceAll(" &$", "");
+                            String status = String.format("%-24s", "Done");
+                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + cmdNoAmp);
+                            toRemove.add(job);
+                        } else {
+                            String status = String.format("%-24s", "Running");
+                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
+                        }
                     }
+
+                    jobs.removeAll(toRemove);
                     break;
 
                 default:
@@ -513,7 +528,7 @@ public class Main {
                                 int jobNumber = nextJobNumber++;
                                 long pid = process.pid();
                                 String commandStr = String.join(" ", parsed) + " &";
-                                jobs.add(new JobRecord(jobNumber, pid, commandStr));
+                                jobs.add(new JobRecord(jobNumber, pid, commandStr, process));
                                 System.out.println("[" + jobNumber + "] " + pid);
                             } else {
                                 process.waitFor();
