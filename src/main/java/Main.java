@@ -28,65 +28,110 @@ public class Main {
 
         Completer completer = (reader, line, candidates) -> {
             String word = line.word();
+            int wordIndex = line.wordIndex();
 
-            Set<String> builtinSet = Set.of("echo", "exit", "type", "pwd", "cd");
-            List<String> matches = new ArrayList<>();
+            // If we're completing the first word (command), use executable completion
+            if (wordIndex == 0) {
+                Set<String> builtinSet = Set.of("echo", "exit", "type", "pwd", "cd");
+                List<String> matches = new ArrayList<>();
 
-            for (String builtin : builtinSet) {
-                if (builtin.startsWith(word)) {
-                    matches.add(builtin);
+                for (String builtin : builtinSet) {
+                    if (builtin.startsWith(word)) {
+                        matches.add(builtin);
+                    }
                 }
-            }
 
-            matches.addAll(getMatchingExecutables(word));
-            matches = matches.stream().distinct().sorted().toList();
+                matches.addAll(getMatchingExecutables(word));
+                matches = matches.stream().distinct().sorted().toList();
 
-            if (matches.isEmpty()) {
-                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
-                reader.getTerminal().flush();
-                waitingForSecondTab[0] = false;
-                return;
-            }
-
-            if (matches.size() == 1) {
-                candidates.add(new Candidate(
-                        matches.get(0), matches.get(0), null, null, null, null, true));
-                waitingForSecondTab[0] = false;
-                lastWord[0] = "";
-                return;
-            }
-
-            // Multiple matches: find LCP
-            String lcp = matches.get(0);
-            for (String match : matches) {
-                while (!match.startsWith(lcp)) {
-                    lcp = lcp.substring(0, lcp.length() - 1);
-                }
-            }
-
-            if (lcp.length() > word.length()) {
-                // LCP is longer than current input: complete to LCP (no trailing space)
-                String lcpFinal = lcp;
-                candidates.add(new Candidate(
-                        lcpFinal, lcpFinal, null, null, null, null, false));
-                waitingForSecondTab[0] = false;
-                lastWord[0] = "";
-            } else {
-                // LCP == current input: no further completion possible
-                if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
-                    // Second TAB: print all matches
-                    reader.getTerminal().writer().println();
-                    reader.getTerminal().writer().println(String.join("  ", matches));
-                    reader.getTerminal().writer().flush();
-                    reader.callWidget(LineReader.REDRAW_LINE);
-                    reader.callWidget(LineReader.REDISPLAY);
-                    waitingForSecondTab[0] = false;
-                } else {
-                    // First TAB: ring bell
+                if (matches.isEmpty()) {
                     reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
                     reader.getTerminal().flush();
-                    waitingForSecondTab[0] = true;
-                    lastWord[0] = word;
+                    waitingForSecondTab[0] = false;
+                    return;
+                }
+
+                if (matches.size() == 1) {
+                    candidates.add(new Candidate(
+                            matches.get(0), matches.get(0), null, null, null, null, true));
+                    waitingForSecondTab[0] = false;
+                    lastWord[0] = "";
+                    return;
+                }
+
+                // Multiple matches: find LCP
+                String lcp = matches.get(0);
+                for (String match : matches) {
+                    while (!match.startsWith(lcp)) {
+                        lcp = lcp.substring(0, lcp.length() - 1);
+                    }
+                }
+
+                if (lcp.length() > word.length()) {
+                    String lcpFinal = lcp;
+                    candidates.add(new Candidate(
+                            lcpFinal, lcpFinal, null, null, null, null, false));
+                    waitingForSecondTab[0] = false;
+                    lastWord[0] = "";
+                } else {
+                    if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
+                        reader.getTerminal().writer().println();
+                        reader.getTerminal().writer().println(String.join("  ", matches));
+                        reader.getTerminal().writer().flush();
+                        reader.callWidget(LineReader.REDRAW_LINE);
+                        reader.callWidget(LineReader.REDISPLAY);
+                        waitingForSecondTab[0] = false;
+                    } else {
+                        reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                        reader.getTerminal().flush();
+                        waitingForSecondTab[0] = true;
+                        lastWord[0] = word;
+                    }
+                }
+
+            } else {
+                // Completing an argument: do filename completion in current directory
+                waitingForSecondTab[0] = false;
+                lastWord[0] = "";
+
+                File cwd = new File(System.getProperty("user.dir"));
+                File[] files = cwd.listFiles();
+
+                if (files == null)
+                    return;
+
+                List<String> matches = new ArrayList<>();
+                for (File file : files) {
+                    if (file.getName().startsWith(word)) {
+                        matches.add(file.getName());
+                    }
+                }
+
+                matches = matches.stream().sorted().toList();
+
+                if (matches.isEmpty()) {
+                    reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                    reader.getTerminal().flush();
+                } else if (matches.size() == 1) {
+                    candidates.add(new Candidate(
+                            matches.get(0), matches.get(0), null, null, null, null, true));
+                } else {
+                    // Multiple file matches: find LCP
+                    String lcp = matches.get(0);
+                    for (String match : matches) {
+                        while (!match.startsWith(lcp)) {
+                            lcp = lcp.substring(0, lcp.length() - 1);
+                        }
+                    }
+
+                    if (lcp.length() > word.length()) {
+                        String lcpFinal = lcp;
+                        candidates.add(new Candidate(
+                                lcpFinal, lcpFinal, null, null, null, null, false));
+                    } else {
+                        reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                        reader.getTerminal().flush();
+                    }
                 }
             }
         };
