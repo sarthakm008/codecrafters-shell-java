@@ -346,7 +346,10 @@ public class Main {
                     break;
 
                 case "complete":
-
+                    if (parsed.size() >= 3 && parsed.get(1).equals("-p")) {
+                        String targetCmd = parsed.get(2);
+                        System.out.println("complete: " + targetCmd + ": no completion specification");
+                    }
                     break;
 
                 default:
