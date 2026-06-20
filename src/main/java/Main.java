@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,29 +104,46 @@ public class Main {
                         List<String> words = line.words();
                         String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : "";
 
-                        // Build the full command line and cursor position
                         String compLine = line.line();
                         int compPoint = line.cursor();
 
                         ProcessBuilder pb = new ProcessBuilder(spec, command, currentWord, prevWord);
                         pb.redirectErrorStream(true);
-
-                        // Set environment variables for the completer
                         pb.environment().put("COMP_LINE", compLine);
                         pb.environment().put("COMP_POINT", String.valueOf(compPoint));
 
                         Process process = pb.start();
-
                         String output = new String(process.getInputStream().readAllBytes()).trim();
                         process.waitFor();
 
-                        if (!output.isEmpty()) {
-                            for (String line2 : output.split("\n")) {
-                                String candidate = line2.trim();
-                                if (!candidate.isEmpty()) {
-                                    candidates.add(new Candidate(
-                                            candidate, candidate, null, null, null, null, true));
-                                }
+                        if (output.isEmpty())
+                            return;
+
+                        List<String> scriptCandidates = Arrays.stream(output.split("\n"))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .sorted()
+                                .toList();
+
+                        if (scriptCandidates.size() == 1) {
+                            candidates.add(new Candidate(
+                                    scriptCandidates.get(0), scriptCandidates.get(0), null, null, null, null, true));
+                            waitingForSecondTab[0] = false;
+                            lastWord[0] = "";
+                        } else {
+                            // Multiple candidates: bell then list
+                            if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
+                                reader.getTerminal().writer().println();
+                                reader.getTerminal().writer().println(String.join("  ", scriptCandidates));
+                                reader.getTerminal().writer().flush();
+                                reader.callWidget(LineReader.REDRAW_LINE);
+                                reader.callWidget(LineReader.REDISPLAY);
+                                waitingForSecondTab[0] = false;
+                            } else {
+                                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                                reader.getTerminal().flush();
+                                waitingForSecondTab[0] = true;
+                                lastWord[0] = word;
                             }
                         }
                     } catch (Exception e) {
