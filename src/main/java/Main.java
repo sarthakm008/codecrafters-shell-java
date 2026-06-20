@@ -94,7 +94,33 @@ public class Main {
 
             } else {
                 // Completing an argument: do filename completion
+                String command = line.words().get(0);
+                String spec = completionSpecs.get(command);
 
+                if (spec != null && word.isEmpty()) {
+                    // Run the registered completer script
+                    try {
+                        ProcessBuilder pb = new ProcessBuilder(spec);
+                        pb.redirectErrorStream(true);
+                        Process process = pb.start();
+
+                        String output = new String(process.getInputStream().readAllBytes()).trim();
+                        process.waitFor();
+
+                        if (!output.isEmpty()) {
+                            for (String line2 : output.split("\n")) {
+                                String candidate = line2.trim();
+                                if (!candidate.isEmpty()) {
+                                    candidates.add(new Candidate(
+                                            candidate, candidate, null, null, null, null, true));
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        // fall through to normal completion
+                    }
+                    return;
+                }
                 File cwd = new File(System.getProperty("user.dir"));
 
                 // Split word into directory part and prefix
