@@ -136,10 +136,19 @@ public class Main {
                     reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
                     reader.getTerminal().flush();
                 } else if (matches.size() == 1) {
-                    // Reconstruct full path: dirPart + matched filename
-                    String completed = dirPart + matches.get(0);
-                    candidates.add(new Candidate(
-                            completed, completed, null, null, null, null, true));
+                    String matchedName = matches.get(0);
+                    File matchedFile = new File(searchDir, matchedName);
+                    String completed = dirPart + matchedName;
+
+                    if (matchedFile.isDirectory()) {
+                        // Directory: append / with no trailing space
+                        candidates.add(new Candidate(
+                                completed + "/", completed + "/", null, null, null, null, false));
+                    } else {
+                        // File: append trailing space
+                        candidates.add(new Candidate(
+                                completed, completed, null, null, null, null, true));
+                    }
                 } else {
                     // Multiple matches: find LCP
                     String lcp = matches.get(0);
