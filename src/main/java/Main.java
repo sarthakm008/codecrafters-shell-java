@@ -761,7 +761,6 @@ public class Main {
 
             final java.io.InputStream stdinStream = (i == 0) ? System.in : pipedIns[i - 1];
             final java.io.OutputStream stdoutStream = (i == n - 1) ? System.out : pipedOuts[i];
-            final int idx = i;
 
             if (BUILTINS.contains(cmdName)) {
                 Thread t = new Thread(() -> {
@@ -785,44 +784,54 @@ public class Main {
             } else {
                 ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDirectory);
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                // For first command with no builtin before it, inherit stdin
+                if (i == 0) {
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                }
+                // For last command, inherit stdout
+                if (i == n - 1) {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                }
+
                 Process p = pb.start();
                 processes.add(p);
 
-                // Feed stdin to process
+                // Feed stdin from pipe to process (not first command)
                 if (i > 0) {
                     final java.io.InputStream src = stdinStream;
+                    final Process proc = p;
                     Thread feeder = new Thread(() -> {
-                        try (src) {
-                            src.transferTo(p.getOutputStream());
+                        try {
+                            src.transferTo(proc.getOutputStream());
                         } catch (IOException e) {
+                            // ignore
                         } finally {
                             try {
-                                p.getOutputStream().close();
+                                proc.getOutputStream().close();
                             } catch (IOException e) {
                             }
                         }
                     });
                     feeder.setDaemon(true);
                     feeder.start();
-                } else {
-                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                 }
 
-                // Feed process stdout to next stage
+                // Drain stdout to next pipe (not last command)
                 if (i < n - 1) {
                     final java.io.OutputStream dst = stdoutStream;
+                    final Process proc = p;
                     Thread drainer = new Thread(() -> {
                         try {
-                            p.getInputStream().transferTo(dst);
+                            proc.getInputStream().transferTo(dst);
                             dst.close();
                         } catch (IOException e) {
+                            // ignore
                         }
                     });
                     drainer.setDaemon(true);
                     drainer.start();
-                } else {
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
             }
         }
