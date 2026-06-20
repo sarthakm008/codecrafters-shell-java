@@ -526,7 +526,9 @@ public class Main {
                             Process process = pb.start();
 
                             if (runInBackground) {
-                                int jobNumber = nextJobNumber++;
+                                // Calculate next job number: 1 if table empty, else max+1
+                                int jobNumber = jobs.isEmpty() ? 1
+                                        : jobs.stream().mapToInt(JobRecord::jobNumber).max().getAsInt() + 1;
                                 long pid = process.pid();
                                 String commandStr = String.join(" ", parsed) + " &";
                                 jobs.add(new JobRecord(jobNumber, pid, commandStr, process));
