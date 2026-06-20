@@ -465,8 +465,14 @@ public class Main {
                 case "jobs":
                     for (int j = 0; j < jobs.size(); j++) {
                         JobRecord job = jobs.get(j);
-                        String marker = (j == jobs.size() - 1) ? "+" : "-";
-                        // Status padded to 24 chars total
+                        String marker;
+                        if (j == jobs.size() - 1) {
+                            marker = "+";
+                        } else if (j == jobs.size() - 2) {
+                            marker = "-";
+                        } else {
+                            marker = " ";
+                        }
                         String status = String.format("%-24s", "Running");
                         System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
                     }
