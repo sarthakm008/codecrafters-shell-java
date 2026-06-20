@@ -102,7 +102,9 @@ public class Main {
                     try {
                         String currentWord = word;
                         List<String> words = line.words();
-                        String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : "";
+                        // argv[3] is the previous word; if completing the first arg, previous word is
+                        // the command
+                        String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : command;
 
                         String compLine = line.line();
                         int compPoint = line.cursor();
@@ -131,7 +133,6 @@ public class Main {
                             waitingForSecondTab[0] = false;
                             lastWord[0] = "";
                         } else {
-                            // Multiple candidates: bell then list
                             if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
                                 reader.getTerminal().writer().println();
                                 reader.getTerminal().writer().println(String.join("  ", scriptCandidates));
