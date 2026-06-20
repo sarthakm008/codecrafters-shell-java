@@ -298,6 +298,7 @@ public class Main {
 
         while (true) {
 
+            reapJobs();
             String input = reader.readLine("$ ");
 
             if (input.isBlank()) {
@@ -463,34 +464,20 @@ public class Main {
                     break;
 
                 case "jobs":
-                    List<JobRecord> toRemove = new ArrayList<>();
-
+                    reapJobs(); // reap done jobs first, display them
+                    // then display remaining running jobs
                     for (int j = 0; j < jobs.size(); j++) {
                         JobRecord job = jobs.get(j);
-                        boolean done = !job.process().isAlive();
-
                         String marker;
-                        if (j == jobs.size() - 1) {
+                        if (j == jobs.size() - 1)
                             marker = "+";
-                        } else if (j == jobs.size() - 2) {
+                        else if (j == jobs.size() - 2)
                             marker = "-";
-                        } else {
+                        else
                             marker = " ";
-                        }
-
-                        if (done) {
-                            // Show without trailing &, then mark for removal
-                            String cmdNoAmp = job.commandStr().replaceAll(" &$", "");
-                            String status = String.format("%-24s", "Done");
-                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + cmdNoAmp);
-                            toRemove.add(job);
-                        } else {
-                            String status = String.format("%-24s", "Running");
-                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
-                        }
+                        String status = String.format("%-24s", "Running");
+                        System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
                     }
-
-                    jobs.removeAll(toRemove);
                     break;
 
                 default:
@@ -664,6 +651,30 @@ public class Main {
                 .distinct()
                 .sorted()
                 .toList();
+    }
+
+    private static void reapJobs() {
+        List<JobRecord> toRemove = new ArrayList<>();
+
+        for (int j = 0; j < jobs.size(); j++) {
+            JobRecord job = jobs.get(j);
+            if (!job.process().isAlive()) {
+                String marker;
+                if (j == jobs.size() - 1)
+                    marker = "+";
+                else if (j == jobs.size() - 2)
+                    marker = "-";
+                else
+                    marker = " ";
+
+                String cmdNoAmp = job.commandStr().replaceAll(" &$", "");
+                String status = String.format("%-24s", "Done");
+                System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + cmdNoAmp);
+                toRemove.add(job);
+            }
+        }
+
+        jobs.removeAll(toRemove);
     }
 
 }
