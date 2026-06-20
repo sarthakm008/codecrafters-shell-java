@@ -133,18 +133,35 @@ public class Main {
                             waitingForSecondTab[0] = false;
                             lastWord[0] = "";
                         } else {
-                            if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
-                                reader.getTerminal().writer().println();
-                                reader.getTerminal().writer().println(String.join("  ", scriptCandidates));
-                                reader.getTerminal().writer().flush();
-                                reader.callWidget(LineReader.REDRAW_LINE);
-                                reader.callWidget(LineReader.REDISPLAY);
+                            // Multiple candidates: find LCP first
+                            String lcp = scriptCandidates.get(0);
+                            for (String candidate : scriptCandidates) {
+                                while (!candidate.startsWith(lcp)) {
+                                    lcp = lcp.substring(0, lcp.length() - 1);
+                                }
+                            }
+
+                            if (lcp.length() > currentWord.length()) {
+                                // LCP extends current input: complete to LCP, no bell
+                                candidates.add(new Candidate(
+                                        lcp, lcp, null, null, null, null, false));
                                 waitingForSecondTab[0] = false;
+                                lastWord[0] = "";
                             } else {
-                                reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
-                                reader.getTerminal().flush();
-                                waitingForSecondTab[0] = true;
-                                lastWord[0] = word;
+                                // LCP == current input: bell then list
+                                if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
+                                    reader.getTerminal().writer().println();
+                                    reader.getTerminal().writer().println(String.join("  ", scriptCandidates));
+                                    reader.getTerminal().writer().flush();
+                                    reader.callWidget(LineReader.REDRAW_LINE);
+                                    reader.callWidget(LineReader.REDISPLAY);
+                                    waitingForSecondTab[0] = false;
+                                } else {
+                                    reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                                    reader.getTerminal().flush();
+                                    waitingForSecondTab[0] = true;
+                                    lastWord[0] = word;
+                                }
                             }
                         }
                     } catch (Exception e) {
