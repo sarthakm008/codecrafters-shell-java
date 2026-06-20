@@ -97,10 +97,14 @@ public class Main {
                 String command = line.words().get(0);
                 String spec = completionSpecs.get(command);
 
-                if (spec != null && word.isEmpty()) {
-                    // Run the registered completer script
+                if (spec != null) {
+                    // Run the registered completer script with context arguments
                     try {
-                        ProcessBuilder pb = new ProcessBuilder(spec);
+                        String currentWord = word; // argv[2]: word being completed
+                        List<String> words = line.words();
+                        String prevWord = (wordIndex > 1) ? words.get(wordIndex - 1) : ""; // argv[3]
+
+                        ProcessBuilder pb = new ProcessBuilder(spec, command, currentWord, prevWord);
                         pb.redirectErrorStream(true);
                         Process process = pb.start();
 
