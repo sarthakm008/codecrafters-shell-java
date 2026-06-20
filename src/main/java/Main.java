@@ -91,8 +91,6 @@ public class Main {
 
             } else {
                 // Completing an argument: do filename completion
-                waitingForSecondTab[0] = false;
-                lastWord[0] = "";
 
                 File cwd = new File(System.getProperty("user.dir"));
 
@@ -150,7 +148,16 @@ public class Main {
                                 completed, completed, null, null, null, null, true));
                     }
                 } else {
-                    // Multiple matches: find LCP
+                    // Multiple file/dir matches
+                    List<String> displayMatches = matches.stream()
+                            .map(m -> {
+                                File f = new File(searchDir, m);
+                                return f.isDirectory() ? m + "/" : m;
+                            })
+                            .sorted()
+                            .toList();
+
+                    // Find LCP (on raw names, without /)
                     String lcp = matches.get(0);
                     for (String match : matches) {
                         while (!match.startsWith(lcp)) {
@@ -159,12 +166,28 @@ public class Main {
                     }
 
                     String completed = dirPart + lcp;
+
                     if (completed.length() > word.length()) {
+                        // Can complete further to LCP
                         candidates.add(new Candidate(
                                 completed, completed, null, null, null, null, false));
+                        waitingForSecondTab[0] = false;
+                        lastWord[0] = "";
                     } else {
-                        reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
-                        reader.getTerminal().flush();
+                        // LCP == current input: bell then list
+                        if (waitingForSecondTab[0] && lastWord[0].equals(word)) {
+                            reader.getTerminal().writer().println();
+                            reader.getTerminal().writer().println(String.join("  ", displayMatches));
+                            reader.getTerminal().writer().flush();
+                            reader.callWidget(LineReader.REDRAW_LINE);
+                            reader.callWidget(LineReader.REDISPLAY);
+                            waitingForSecondTab[0] = false;
+                        } else {
+                            reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
+                            reader.getTerminal().flush();
+                            waitingForSecondTab[0] = true;
+                            lastWord[0] = word;
+                        }
                     }
                 }
             }
