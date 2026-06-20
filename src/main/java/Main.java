@@ -24,8 +24,14 @@ public class Main {
     private static long lastTabTime = 0;
     private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs");
     private static final Map<String, String> completionSpecs = new HashMap<>();
-    private static final List<long[]> backgroundJobs = new ArrayList<>(); // [jobNumber, pid]
+    private static final List<long[]> backgroundJobs = new ArrayList<>(); // keep pid tracking
     private static int nextJobNumber = 1;
+
+    // New: proper job records
+    record JobRecord(int jobNumber, long pid, String commandStr) {
+    }
+
+    private static final List<JobRecord> jobs = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
 
@@ -457,7 +463,13 @@ public class Main {
                     break;
 
                 case "jobs":
-                    // TODO: list background jobs
+                    for (int j = 0; j < jobs.size(); j++) {
+                        JobRecord job = jobs.get(j);
+                        String marker = (j == jobs.size() - 1) ? "+" : "-";
+                        // Status padded to 24 chars total
+                        String status = String.format("%-24s", "Running");
+                        System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
+                    }
                     break;
 
                 default:
@@ -488,14 +500,15 @@ public class Main {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT); // add this line
                             Process process = pb.start();
 
                             if (runInBackground) {
                                 int jobNumber = nextJobNumber++;
                                 long pid = process.pid();
-                                backgroundJobs.add(new long[] { jobNumber, pid });
+                                String commandStr = String.join(" ", parsed) + " &";
+                                jobs.add(new JobRecord(jobNumber, pid, commandStr));
                                 System.out.println("[" + jobNumber + "] " + pid);
-                                // Don't wait — let it run in background
                             } else {
                                 process.waitFor();
                             }
