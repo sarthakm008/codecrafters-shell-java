@@ -326,7 +326,7 @@ public class Main {
                     commands.add(current);
                 }
 
-                executePipeline(commands, currentDirectory, builtins);
+                executePipeline(commands, currentDirectory);
                 continue; // skip normal command handling
             }
 
@@ -716,13 +716,12 @@ public class Main {
         jobs.removeAll(toRemove);
     }
 
-    private static void executePipeline(List<List<String>> commands, File currentDirectory, Set<String> builtins)
-            throws Exception {
+    private static void executePipeline(List<List<String>> commands, File currentDirectory) throws Exception {
         int n = commands.size();
         List<ProcessBuilder> externalBuilders = new ArrayList<>();
 
         // Check if any command is a builtin
-        boolean hasBuiltin = commands.stream().anyMatch(cmd -> !cmd.isEmpty() && builtins.contains(cmd.get(0)));
+        boolean hasBuiltin = commands.stream().anyMatch(cmd -> !cmd.isEmpty() && BUILTINS.contains(cmd.get(0)));
 
         if (!hasBuiltin) {
             // All external: use startPipeline
@@ -764,7 +763,7 @@ public class Main {
             final java.io.OutputStream stdoutStream = (i == n - 1) ? System.out : pipedOuts[i];
             final int idx = i;
 
-            if (builtins.contains(cmdName)) {
+            if (BUILTINS.contains(cmdName)) {
                 Thread t = new Thread(() -> {
                     try {
                         java.io.PrintStream out = (stdoutStream == System.out)
@@ -773,7 +772,7 @@ public class Main {
                         java.io.BufferedReader in = new java.io.BufferedReader(
                                 new java.io.InputStreamReader(stdinStream));
 
-                        executeBuiltinInPipeline(cmd, in, out, builtins, currentDirectory);
+                        executeBuiltinInPipeline(cmd, in, out, currentDirectory);
 
                         if (stdoutStream != System.out)
                             stdoutStream.close();
@@ -835,7 +834,7 @@ public class Main {
     }
 
     private static void executeBuiltinInPipeline(List<String> cmd, java.io.BufferedReader in,
-            java.io.PrintStream out, Set<String> builtins, File currentDirectory) {
+            java.io.PrintStream out, File currentDirectory) {
         String name = cmd.get(0);
         switch (name) {
             case "echo":
@@ -844,7 +843,7 @@ public class Main {
             case "type":
                 if (cmd.size() > 1) {
                     String target = cmd.get(1);
-                    if (builtins.contains(target)) {
+                    if (BUILTINS.contains(target)) {
                         out.println(target + " is a shell builtin");
                     } else {
                         File exec = findExecutable(target);
@@ -858,7 +857,6 @@ public class Main {
             case "pwd":
                 out.println(currentDirectory.getAbsolutePath());
                 break;
-            // add other builtins as needed
         }
     }
 }
