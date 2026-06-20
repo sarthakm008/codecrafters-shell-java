@@ -326,7 +326,7 @@ public class Main {
                     commands.add(current);
                 }
 
-                executePipeline(commands, currentDirectory);
+                executePipeline(commands, currentDirectory, builtins);
                 continue; // skip normal command handling
             }
 
@@ -716,27 +716,149 @@ public class Main {
         jobs.removeAll(toRemove);
     }
 
-    private static void executePipeline(List<List<String>> commands, File currentDirectory) throws Exception {
-        List<ProcessBuilder> builders = new ArrayList<>();
+    private static void executePipeline(List<List<String>> commands, File currentDirectory, Set<String> builtins)
+            throws Exception {
+        int n = commands.size();
+        List<ProcessBuilder> externalBuilders = new ArrayList<>();
 
-        for (List<String> cmd : commands) {
-            ProcessBuilder pb = new ProcessBuilder(cmd);
-            pb.directory(currentDirectory);
-            builders.add(pb);
+        // Check if any command is a builtin
+        boolean hasBuiltin = commands.stream().anyMatch(cmd -> !cmd.isEmpty() && builtins.contains(cmd.get(0)));
+
+        if (!hasBuiltin) {
+            // All external: use startPipeline
+            List<ProcessBuilder> builders = new ArrayList<>();
+            for (List<String> cmd : commands) {
+                ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.directory(currentDirectory);
+                builders.add(pb);
+            }
+            builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+            builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            builders.get(builders.size() - 1).redirectError(ProcessBuilder.Redirect.INHERIT);
+            List<Process> processes = ProcessBuilder.startPipeline(builders);
+            for (Process p : processes)
+                p.waitFor();
+            return;
         }
 
-        // Let first process inherit stdin and last process inherit stdout/stderr
-        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
-        builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
-        builders.get(builders.size() - 1).redirectError(ProcessBuilder.Redirect.INHERIT);
+        // Has builtins: run each command in a thread/process with piped streams
+        java.io.InputStream[] pipeIn = new java.io.InputStream[n];
+        java.io.OutputStream[] pipeOut = new java.io.OutputStream[n];
 
-        // startPipeline connects stdout of each process to stdin of the next via real
-        // OS pipes
-        List<Process> processes = ProcessBuilder.startPipeline(builders);
+        // Create pipes between stages
+        java.io.PipedOutputStream[] pipedOuts = new java.io.PipedOutputStream[n - 1];
+        java.io.PipedInputStream[] pipedIns = new java.io.PipedInputStream[n - 1];
+        for (int i = 0; i < n - 1; i++) {
+            pipedOuts[i] = new java.io.PipedOutputStream();
+            pipedIns[i] = new java.io.PipedInputStream(pipedOuts[i], 65536);
+        }
 
-        // Wait for all processes to finish
-        for (Process p : processes) {
+        List<Thread> threads = new ArrayList<>();
+        List<Process> processes = new ArrayList<>();
+
+        for (int i = 0; i < n; i++) {
+            List<String> cmd = commands.get(i);
+            String cmdName = cmd.get(0);
+
+            final java.io.InputStream stdinStream = (i == 0) ? System.in : pipedIns[i - 1];
+            final java.io.OutputStream stdoutStream = (i == n - 1) ? System.out : pipedOuts[i];
+            final int idx = i;
+
+            if (builtins.contains(cmdName)) {
+                Thread t = new Thread(() -> {
+                    try {
+                        java.io.PrintStream out = (stdoutStream == System.out)
+                                ? System.out
+                                : new java.io.PrintStream(stdoutStream);
+                        java.io.BufferedReader in = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(stdinStream));
+
+                        executeBuiltinInPipeline(cmd, in, out, builtins, currentDirectory);
+
+                        if (stdoutStream != System.out)
+                            stdoutStream.close();
+                    } catch (Exception e) {
+                        // ignore
+                    }
+                });
+                t.start();
+                threads.add(t);
+            } else {
+                ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.directory(currentDirectory);
+                Process p = pb.start();
+                processes.add(p);
+
+                // Feed stdin to process
+                if (i > 0) {
+                    final java.io.InputStream src = stdinStream;
+                    Thread feeder = new Thread(() -> {
+                        try (src) {
+                            src.transferTo(p.getOutputStream());
+                        } catch (IOException e) {
+                        } finally {
+                            try {
+                                p.getOutputStream().close();
+                            } catch (IOException e) {
+                            }
+                        }
+                    });
+                    feeder.setDaemon(true);
+                    feeder.start();
+                } else {
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                }
+
+                // Feed process stdout to next stage
+                if (i < n - 1) {
+                    final java.io.OutputStream dst = stdoutStream;
+                    Thread drainer = new Thread(() -> {
+                        try {
+                            p.getInputStream().transferTo(dst);
+                            dst.close();
+                        } catch (IOException e) {
+                        }
+                    });
+                    drainer.setDaemon(true);
+                    drainer.start();
+                } else {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
+            }
+        }
+
+        for (Thread t : threads)
+            t.join();
+        for (Process p : processes)
             p.waitFor();
+    }
+
+    private static void executeBuiltinInPipeline(List<String> cmd, java.io.BufferedReader in,
+            java.io.PrintStream out, Set<String> builtins, File currentDirectory) {
+        String name = cmd.get(0);
+        switch (name) {
+            case "echo":
+                out.println(String.join(" ", cmd.subList(1, cmd.size())));
+                break;
+            case "type":
+                if (cmd.size() > 1) {
+                    String target = cmd.get(1);
+                    if (builtins.contains(target)) {
+                        out.println(target + " is a shell builtin");
+                    } else {
+                        File exec = findExecutable(target);
+                        if (exec != null)
+                            out.println(target + " is " + exec.getAbsolutePath());
+                        else
+                            out.println(target + ": not found");
+                    }
+                }
+                break;
+            case "pwd":
+                out.println(currentDirectory.getAbsolutePath());
+                break;
+            // add other builtins as needed
         }
     }
 }
