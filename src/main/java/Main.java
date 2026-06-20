@@ -22,7 +22,7 @@ import org.jline.terminal.TerminalBuilder;
 public class Main {
     private static String lastPrefix = "";
     private static long lastTabTime = 0;
-    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs");
     private static final Map<String, String> completionSpecs = new HashMap<>();
 
     public static void main(String[] args) throws Exception {
@@ -441,6 +441,10 @@ public class Main {
                         String targetCmd = parsed.get(3);
                         completionSpecs.put(targetCmd, scriptPath);
                     }
+                    break;
+
+                case "jobs":
+                    // TODO: list background jobs
                     break;
 
                 default:
