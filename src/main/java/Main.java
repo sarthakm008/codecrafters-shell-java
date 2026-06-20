@@ -24,6 +24,8 @@ public class Main {
     private static long lastTabTime = 0;
     private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs");
     private static final Map<String, String> completionSpecs = new HashMap<>();
+    private static final List<long[]> backgroundJobs = new ArrayList<>(); // [jobNumber, pid]
+    private static int nextJobNumber = 1;
 
     public static void main(String[] args) throws Exception {
 
@@ -340,6 +342,17 @@ public class Main {
                 continue;
             }
 
+            // Check for background execution
+            boolean runInBackground = false;
+            if (!parsed.isEmpty() && parsed.get(parsed.size() - 1).equals("&")) {
+                runInBackground = true;
+                parsed = new ArrayList<>(parsed.subList(0, parsed.size() - 1));
+            }
+
+            if (parsed.isEmpty()) {
+                continue;
+            }
+
             String command = parsed.get(0);
 
             switch (command) {
@@ -456,37 +469,36 @@ public class Main {
                             pb.directory(currentDirectory);
 
                             if (outputFile != null) {
-
                                 if (appendOutput) {
-                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(
-                                            new File(outputFile)));
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
                                 } else {
-                                    pb.redirectOutput(ProcessBuilder.Redirect.to(
-                                            new File(outputFile)));
+                                    pb.redirectOutput(ProcessBuilder.Redirect.to(new File(outputFile)));
                                 }
-
                             } else {
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
 
                             if (errorFile != null) {
-
                                 if (appendError) {
-                                    pb.redirectError(
-                                            ProcessBuilder.Redirect.appendTo(
-                                                    new File(errorFile)));
+                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
                                 } else {
-                                    pb.redirectError(
-                                            ProcessBuilder.Redirect.to(
-                                                    new File(errorFile)));
+                                    pb.redirectError(ProcessBuilder.Redirect.to(new File(errorFile)));
                                 }
-
                             } else {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
                             Process process = pb.start();
-                            process.waitFor();
+
+                            if (runInBackground) {
+                                int jobNumber = nextJobNumber++;
+                                long pid = process.pid();
+                                backgroundJobs.add(new long[] { jobNumber, pid });
+                                System.out.println("[" + jobNumber + "] " + pid);
+                                // Don't wait — let it run in background
+                            } else {
+                                process.waitFor();
+                            }
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
