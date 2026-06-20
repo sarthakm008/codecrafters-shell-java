@@ -90,19 +90,42 @@ public class Main {
                 }
 
             } else {
-                // Completing an argument: do filename completion in current directory
+                // Completing an argument: do filename completion
                 waitingForSecondTab[0] = false;
                 lastWord[0] = "";
 
                 File cwd = new File(System.getProperty("user.dir"));
-                File[] files = cwd.listFiles();
 
+                // Split word into directory part and prefix
+                String dirPart;
+                String prefix;
+
+                int lastSlash = word.lastIndexOf('/');
+                if (lastSlash >= 0) {
+                    dirPart = word.substring(0, lastSlash + 1); // includes trailing /
+                    prefix = word.substring(lastSlash + 1);
+                } else {
+                    dirPart = "";
+                    prefix = word;
+                }
+
+                // Resolve the directory to search
+                File searchDir;
+                if (dirPart.isEmpty()) {
+                    searchDir = cwd;
+                } else if (dirPart.startsWith("/")) {
+                    searchDir = new File(dirPart);
+                } else {
+                    searchDir = new File(cwd, dirPart);
+                }
+
+                File[] files = searchDir.listFiles();
                 if (files == null)
                     return;
 
                 List<String> matches = new ArrayList<>();
                 for (File file : files) {
-                    if (file.getName().startsWith(word)) {
+                    if (file.getName().startsWith(prefix)) {
                         matches.add(file.getName());
                     }
                 }
@@ -113,10 +136,12 @@ public class Main {
                     reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
                     reader.getTerminal().flush();
                 } else if (matches.size() == 1) {
+                    // Reconstruct full path: dirPart + matched filename
+                    String completed = dirPart + matches.get(0);
                     candidates.add(new Candidate(
-                            matches.get(0), matches.get(0), null, null, null, null, true));
+                            completed, completed, null, null, null, null, true));
                 } else {
-                    // Multiple file matches: find LCP
+                    // Multiple matches: find LCP
                     String lcp = matches.get(0);
                     for (String match : matches) {
                         while (!match.startsWith(lcp)) {
@@ -124,10 +149,10 @@ public class Main {
                         }
                     }
 
-                    if (lcp.length() > word.length()) {
-                        String lcpFinal = lcp;
+                    String completed = dirPart + lcp;
+                    if (completed.length() > word.length()) {
                         candidates.add(new Candidate(
-                                lcpFinal, lcpFinal, null, null, null, null, false));
+                                completed, completed, null, null, null, null, false));
                     } else {
                         reader.getTerminal().puts(org.jline.utils.InfoCmp.Capability.bell);
                         reader.getTerminal().flush();
