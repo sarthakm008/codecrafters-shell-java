@@ -717,48 +717,26 @@ public class Main {
     }
 
     private static void executePipeline(List<List<String>> commands, File currentDirectory) throws Exception {
-        int n = commands.size();
-        Process[] processes = new Process[n];
+        List<ProcessBuilder> builders = new ArrayList<>();
 
-        // Build all processes with piped I/O
-        for (int i = 0; i < n; i++) {
-            ProcessBuilder pb = new ProcessBuilder(commands.get(i));
+        for (List<String> cmd : commands) {
+            ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(currentDirectory);
-
-            if (i == 0) {
-                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-            }
-            if (i == n - 1) {
-                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-            }
-
-            processes[i] = pb.start();
-
-            // Pipe previous process stdout to this process stdin
-            if (i > 0) {
-                final Process prev = processes[i - 1];
-                final Process curr = processes[i];
-                // Stream from prev stdout to curr stdin
-                Thread pipeThread = new Thread(() -> {
-                    try (var in = prev.getInputStream();
-                            var out = curr.getOutputStream()) {
-                        in.transferTo(out);
-                    } catch (IOException e) {
-                        // pipe closed, normal
-                    }
-                });
-                pipeThread.setDaemon(true);
-                pipeThread.start();
-            }
+            builders.add(pb);
         }
 
-        // Wait for last process to finish
-        processes[n - 1].waitFor();
+        // Let first process inherit stdin and last process inherit stdout/stderr
+        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+        builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        builders.get(builders.size() - 1).redirectError(ProcessBuilder.Redirect.INHERIT);
 
-        // Wait for all others
-        for (int i = 0; i < n - 1; i++) {
-            processes[i].waitFor();
+        // startPipeline connects stdout of each process to stdin of the next via real
+        // OS pipes
+        List<Process> processes = ProcessBuilder.startPipeline(builders);
+
+        // Wait for all processes to finish
+        for (Process p : processes) {
+            p.waitFor();
         }
     }
 }
