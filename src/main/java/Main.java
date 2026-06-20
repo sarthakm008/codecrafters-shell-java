@@ -19,6 +19,7 @@ import org.jline.terminal.TerminalBuilder;
 public class Main {
     private static String lastPrefix = "";
     private static long lastTabTime = 0;
+    private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
 
     public static void main(String[] args) throws Exception {
 
@@ -32,10 +33,9 @@ public class Main {
 
             // If we're completing the first word (command), use executable completion
             if (wordIndex == 0) {
-                Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
                 List<String> matches = new ArrayList<>();
 
-                for (String builtin : builtinSet) {
+                for (String builtin : BUILTINS) {
                     if (builtin.startsWith(word)) {
                         matches.add(builtin);
                     }
@@ -210,7 +210,6 @@ public class Main {
         reader.setVariable(LineReader.BELL_STYLE, "audible");
 
         File currentDirectory = new File(System.getProperty("user.dir"));
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
 
         while (true) {
 
@@ -297,7 +296,7 @@ public class Main {
                     if (parsed.size() > 1) {
                         String target = parsed.get(1);
 
-                        if (builtins.contains(target)) {
+                        if (BUILTINS.contains(target)) {
                             System.out.println(target + " is a shell builtin");
                         } else {
                             File executable = findExecutable(target);
@@ -347,7 +346,7 @@ public class Main {
                     break;
 
                 case "complete":
-                    
+
                     break;
 
                 default:
