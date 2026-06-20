@@ -2,7 +2,9 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
 import java.io.IOException;
@@ -20,6 +22,7 @@ public class Main {
     private static String lastPrefix = "";
     private static long lastTabTime = 0;
     private static final Set<String> BUILTINS = Set.of("echo", "exit", "type", "pwd", "cd", "complete");
+    private static final Map<String, String> completionSpecs = new HashMap<>();
 
     public static void main(String[] args) throws Exception {
 
@@ -346,9 +349,20 @@ public class Main {
                     break;
 
                 case "complete":
-                    if (parsed.size() >= 3 && parsed.get(1).equals("-p")) {
-                        String targetCmd = parsed.get(2);
-                        System.out.println("complete: " + targetCmd + ": no completion specification");
+                    if (parsed.size() >= 2 && parsed.get(1).equals("-p")) {
+                        if (parsed.size() >= 3) {
+                            String targetCmd = parsed.get(2);
+                            String spec = completionSpecs.get(targetCmd);
+                            if (spec != null) {
+                                System.out.println("complete -C '" + spec + "' " + targetCmd);
+                            } else {
+                                System.out.println("complete: " + targetCmd + ": no completion specification");
+                            }
+                        }
+                    } else if (parsed.size() >= 4 && parsed.get(1).equals("-C")) {
+                        String scriptPath = parsed.get(2);
+                        String targetCmd = parsed.get(3);
+                        completionSpecs.put(targetCmd, scriptPath);
                     }
                     break;
 
