@@ -464,20 +464,34 @@ public class Main {
                     break;
 
                 case "jobs":
-                    reapJobs(); // reap done jobs first, display them
-                    // then display remaining running jobs
-                    for (int j = 0; j < jobs.size(); j++) {
-                        JobRecord job = jobs.get(j);
+                    List<JobRecord> jobsDone = new ArrayList<>();
+                    List<JobRecord> allJobs = new ArrayList<>(jobs); // snapshot
+
+                    for (int j = 0; j < allJobs.size(); j++) {
+                        JobRecord job = allJobs.get(j);
+                        boolean done = !job.process().isAlive();
+
+                        // Marker based on position in REMAINING running jobs after done removed
+                        // But tester wants order by job number with markers on running jobs
                         String marker;
-                        if (j == jobs.size() - 1)
+                        if (j == allJobs.size() - 1)
                             marker = "+";
-                        else if (j == jobs.size() - 2)
+                        else if (j == allJobs.size() - 2)
                             marker = "-";
                         else
                             marker = " ";
-                        String status = String.format("%-24s", "Running");
-                        System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + job.commandStr());
+
+                        if (done) {
+                            String cmdNoAmp = job.commandStr().replaceAll(" &$", "");
+                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " +
+                                    String.format("%-24s", "Done") + cmdNoAmp);
+                            jobsDone.add(job);
+                        } else {
+                            System.out.println("[" + job.jobNumber() + "]" + marker + "  " +
+                                    String.format("%-24s", "Running") + job.commandStr());
+                        }
                     }
+                    jobs.removeAll(jobsDone);
                     break;
 
                 default:
@@ -668,8 +682,8 @@ public class Main {
                     marker = " ";
 
                 String cmdNoAmp = job.commandStr().replaceAll(" &$", "");
-                String status = String.format("%-24s", "Done");
-                System.out.println("[" + job.jobNumber() + "]" + marker + "  " + status + cmdNoAmp);
+                System.out.println("[" + job.jobNumber() + "]" + marker + "  " +
+                        String.format("%-24s", "Done") + cmdNoAmp);
                 toRemove.add(job);
             }
         }
